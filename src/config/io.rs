@@ -13,6 +13,7 @@ const KNOWN_TOP_LEVEL_CONFIG_KEYS: &[&str] = &[
     "server",
     "session",
     "terminal",
+    "terminal_agent",
     "theme",
     "ui",
     "update",
