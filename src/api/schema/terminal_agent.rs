@@ -46,6 +46,10 @@ cli_params! {
         pub focus: bool => Field::new(default_focus())
             .input(bindings::boolean("focus", true).order(2))
             .input(bindings::boolean("no-focus", false).order(3)),
+        #[serde(default, skip_serializing_if = "super::is_false")]
+        pub new_workspace: bool => Field::new(false).input(
+            bindings::boolean("new-workspace", true).order(4)
+        ),
     }
 }
 
@@ -55,6 +59,7 @@ impl Default for TerminalAgentStartParams {
             workspace_id: None,
             cwd: None,
             focus: true,
+            new_workspace: false,
         }
     }
 }

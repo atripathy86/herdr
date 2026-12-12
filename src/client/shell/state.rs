@@ -295,6 +295,7 @@ pub(super) enum ClientShellOverlayKind {
     GlobalMenu,
     Settings,
     TerminalAgentProposal,
+    NewTerminalChoice,
 }
 
 #[derive(Debug)]
@@ -604,6 +605,7 @@ pub(super) enum ClientShellOverlay {
     GlobalMenu(ClientGlobalMenuOverlay),
     Settings(ClientSettingsOverlay),
     TerminalAgentProposal(crate::protocol::ClientShellTerminalAgentProposal),
+    NewTerminalChoice,
 }
 
 impl ClientShellOverlay {
@@ -621,6 +623,7 @@ impl ClientShellOverlay {
             Self::WorktreeRemove(_) => ClientShellOverlayKind::WorktreeRemove,
             Self::ContextMenu(_) => ClientShellOverlayKind::ContextMenu,
             Self::TerminalAgentProposal(_) => ClientShellOverlayKind::TerminalAgentProposal,
+            Self::NewTerminalChoice => ClientShellOverlayKind::NewTerminalChoice,
             Self::GlobalMenu(_) => ClientShellOverlayKind::GlobalMenu,
             Self::Settings(_) => ClientShellOverlayKind::Settings,
         }

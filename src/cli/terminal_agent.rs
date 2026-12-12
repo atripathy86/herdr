@@ -73,6 +73,15 @@ mod tests {
     }
 
     #[test]
+    fn terminal_agent_start_supports_new_workspace() {
+        let request = parse(&["start", "--new-workspace"]);
+        assert_eq!(
+            serde_json::to_value(&request).unwrap()["params"],
+            serde_json::json!({"new_workspace": true})
+        );
+    }
+
+    #[test]
     fn terminal_agent_respond_defaults_to_approve_and_supports_dismiss() {
         let request = parse(&["respond", "taprop-1"]);
         assert_eq!(

@@ -49,7 +49,21 @@ impl App {
         id: String,
         params: TerminalAgentStartParams,
     ) -> String {
-        let ws_idx = if let Some(workspace_id) = params.workspace_id {
+        let ws_idx = if params.new_workspace {
+            let cwd = params.cwd.clone().map(PathBuf::from).unwrap_or_else(|| {
+                self.workspace_creation_source().map_or_else(
+                    || self.resolve_new_terminal_cwd(None),
+                    |index| self.resolved_new_workspace_cwd_from(index),
+                )
+            });
+            match self.create_workspace_with_launch_env(cwd, true, Vec::new()) {
+                Ok(index) => {
+                    self.emit_workspace_open_events(index);
+                    index
+                }
+                Err(err) => return encode_error(id, "workspace_create_failed", err.to_string()),
+            }
+        } else if let Some(workspace_id) = params.workspace_id {
             let Some(ws_idx) = self.parse_workspace_id(&workspace_id) else {
                 return encode_error(
                     id,
@@ -1013,6 +1027,53 @@ mod tests {
         let response: serde_json::Value = serde_json::from_str(&response).unwrap();
         assert_eq!(response["error"]["code"], "terminal_agent_pane_not_found");
         assert!(app.state.terminal_agent_proposals.is_empty());
+    }
+
+    #[tokio::test]
+    async fn start_with_new_workspace_creates_a_workspace_holding_the_pair() {
+        let (_api_tx, api_rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut app = App::new(
+            &crate::config::Config::default(),
+            crate::app::AppPolicy::TEST,
+            None,
+            api_rx,
+            crate::api::EventHub::default(),
+        );
+        app.state.default_shell = if cfg!(windows) {
+            "cmd.exe".to_string()
+        } else {
+            "/bin/sh".to_string()
+        };
+        app.state.terminal_agent_kind = "pi".to_string();
+        let workspaces_before = app.state.workspaces.len();
+
+        let response = app.handle_api_request(crate::api::schema::Request {
+            id: "req_terminal_agent_new_ws".into(),
+            method: crate::api::schema::Method::TerminalAgentStart(
+                crate::api::schema::TerminalAgentStartParams {
+                    workspace_id: None,
+                    cwd: None,
+                    focus: true,
+                    new_workspace: true,
+                },
+            ),
+        });
+        let response: serde_json::Value = serde_json::from_str(&response).unwrap();
+        assert_eq!(response["result"]["type"], "terminal_agent_started");
+        assert_eq!(app.state.workspaces.len(), workspaces_before + 1);
+        let ws_idx = app.state.workspaces.len() - 1;
+        let tab_idx = app.state.workspaces[ws_idx].active_tab;
+        let panes: Vec<_> = app.state.workspaces[ws_idx].tabs[tab_idx].layout.pane_ids();
+        assert_eq!(panes.len(), 2);
+        let terminal_id = app.state.workspaces[ws_idx].tabs[tab_idx].panes[&panes[0]]
+            .attached_terminal_id
+            .clone();
+        assert!(app.state.terminal_agent_links.contains_key(&terminal_id));
+
+        let runtimes: Vec<_> = app.terminal_runtimes.drain().collect();
+        for (_terminal_id, runtime) in runtimes {
+            runtime.shutdown();
+        }
     }
 
     #[tokio::test]

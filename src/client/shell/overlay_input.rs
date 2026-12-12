@@ -1,6 +1,49 @@
 use super::*;
 
 impl ClientShellState {
+    pub(super) fn open_new_terminal_choice_overlay(&mut self) {
+        if self.snapshot.is_none() {
+            return;
+        }
+        self.overlay = Some(ClientShellOverlay::NewTerminalChoice);
+        self.chrome_drag = None;
+    }
+
+    /// Resolve the new-terminal choice dialog. `super_terminal` opens the
+    /// planned terminal-agent pair in a new workspace; otherwise the existing
+    /// new-workspace flow runs unchanged.
+    pub(super) fn choose_new_terminal(
+        &mut self,
+        super_terminal: bool,
+        outcome: &mut ClientShellInput,
+    ) {
+        let overlay = self.overlay.take();
+        if !matches!(overlay, Some(ClientShellOverlay::NewTerminalChoice)) {
+            self.overlay = overlay;
+            return;
+        }
+        self.chrome_drag = None;
+        if super_terminal {
+            self.push_endpoint_method(
+                crate::api::schema::Method::TerminalAgentStart(
+                    crate::api::schema::TerminalAgentStartParams {
+                        workspace_id: None,
+                        cwd: None,
+                        focus: true,
+                        new_workspace: true,
+                    },
+                ),
+                outcome,
+            );
+        } else {
+            self.record_binding(
+                crate::input::KeybindMatch::Action(crate::input::KeybindAction::NewWorkspace),
+                outcome,
+            );
+        }
+        outcome.repaint = true;
+    }
+
     pub(super) fn respond_terminal_agent_proposal(
         &mut self,
         approve: bool,
@@ -923,6 +966,23 @@ impl ClientShellState {
                 }
                 KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('q') => {
                     self.respond_terminal_agent_proposal(false, outcome);
+                }
+                _ => {}
+            }
+            return;
+        }
+
+        if matches!(self.overlay, Some(ClientShellOverlay::NewTerminalChoice)) {
+            match key.code {
+                KeyCode::Enter | KeyCode::Char('r') => {
+                    self.choose_new_terminal(false, outcome);
+                }
+                KeyCode::Char('s') => {
+                    self.choose_new_terminal(true, outcome);
+                }
+                KeyCode::Esc | KeyCode::Char('q') => {
+                    self.overlay = None;
+                    outcome.repaint = true;
                 }
                 _ => {}
             }

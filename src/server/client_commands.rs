@@ -256,7 +256,7 @@ mod tests {
         );
         assert_eq!(
             actual.remove("terminal_agent.start").as_deref(),
-            Some("43cf01162445f951a27f0285ac6af8cc3a11a24aef07b6f5e25309029a52a5d6")
+            Some("39ec4108b043100b71521f5fb5001cdf771edd63ae0e74e3c51f2666b31c06cd")
         );
         assert_eq!(
             actual.remove("terminal_agent.respond").as_deref(),

@@ -1727,6 +1727,9 @@ impl ClientShellState {
                     Some(ClientShellOverlay::TerminalAgentProposal(_)) => {
                         self.respond_terminal_agent_proposal(true, outcome);
                     }
+                    Some(ClientShellOverlay::NewTerminalChoice) => {
+                        self.choose_new_terminal(false, outcome);
+                    }
                     _ => {}
                 }
             } else if super::contains(self.hits.overlay_clear, point) {
@@ -1739,6 +1742,10 @@ impl ClientShellState {
                 Some(ClientShellOverlay::TerminalAgentProposal(_))
             ) {
                 self.respond_terminal_agent_proposal(false, outcome);
+            } else if super::contains(self.hits.overlay_cancel, point)
+                && matches!(self.overlay, Some(ClientShellOverlay::NewTerminalChoice))
+            {
+                self.choose_new_terminal(true, outcome);
             } else {
                 self.overlay = None;
                 outcome.repaint = true;
@@ -2055,12 +2062,8 @@ impl ClientShellState {
                     return;
                 }
                 if super::contains(self.hits.new_workspace, point) {
-                    self.record_binding(
-                        crate::input::KeybindMatch::Action(
-                            crate::input::KeybindAction::NewWorkspace,
-                        ),
-                        outcome,
-                    );
+                    self.open_new_terminal_choice_overlay();
+                    outcome.repaint = true;
                     return;
                 }
                 if super::contains(self.hits.new_tab, point) {

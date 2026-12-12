@@ -1031,6 +1031,7 @@ impl ClientShellState {
                     workspace_id: Some(focused_workspace),
                     cwd: None,
                     focus: true,
+                    new_workspace: false,
                 }))
             }
             KeybindAction::FocusPaneLeft

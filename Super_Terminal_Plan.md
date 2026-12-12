@@ -16,8 +16,8 @@ detection, hooks). A server-owned **terminal-agent link** binds the two panes.
 
 | Decision | Choice |
 |---|---|
-| Trigger | Explicit action: "New Super Terminal" next to the tab-bar `+` button, context-menu entry, keybind |
-| Layout | New tab containing a split pair: terminal pane + agent pane; agent also appears in the agents sidebar |
+| Trigger | Explicit action: "New Super Terminal" next to the tab-bar `+` button, context-menu entry, keybind, and a choice dialog on the spaces-pane "new" button (Regular terminal / Super terminal) |
+| Layout | New tab containing a split pair: terminal pane + agent pane; agent also appears in the agents sidebar. The spaces-pane dialog's Super choice creates the pair in a new workspace (`terminal_agent.start` with `new_workspace: true`); Regular runs the upstream new-workspace flow unchanged |
 | Agent CLI | Config default now (`[terminal_agent] agent = "opencode"`); per-terminal picker later |
 | Stream | Rendered text lines (typed input + output), throttled/batched |
 | Modes | Conversational vs proactive — differ only in the setup-prompt contract sent to the agent |

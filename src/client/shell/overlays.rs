@@ -66,6 +66,7 @@ pub(crate) fn render_client_overlay(
         ClientShellOverlay::TerminalAgentProposal(v) => {
             render_terminal_agent_proposal_overlay(b, v, p)
         }
+        ClientShellOverlay::NewTerminalChoice => render_new_terminal_choice_overlay(b, p),
         ClientShellOverlay::Help(v) => render_help_overlay(b, v, k, p),
         ClientShellOverlay::Navigator(v) => {
             render_navigator_overlay(b, v, endpoints, active_endpoint_id, p)
@@ -1250,6 +1251,65 @@ fn render_help_overlay(
         ..OverlayRender::default()
     })
 }
+fn render_new_terminal_choice_overlay(b: &mut Buffer, p: &Palette) -> Option<OverlayRender> {
+    let q = popup(b.area, 64, 6)?;
+    let i = panel(b, q, p.accent, p.panel_bg)?;
+    put_text(
+        b,
+        i.x,
+        i.y,
+        i.width,
+        " new terminal",
+        Style::default()
+            .fg(p.accent)
+            .bg(p.panel_bg)
+            .add_modifier(Modifier::BOLD),
+    );
+    put_text(
+        b,
+        i.x,
+        i.y + 1,
+        i.width,
+        " choose what to open in a new workspace",
+        Style::default().fg(p.text).bg(p.panel_bg),
+    );
+    let rs = row(i, &[20, 19], 2, 3);
+    let [regular, super_terminal] = rs.as_slice() else {
+        return None;
+    };
+    button(
+        b,
+        *regular,
+        " \u{21b5} regular terminal ",
+        Style::default()
+            .fg(p.fill_foreground())
+            .bg(p.accent)
+            .add_modifier(Modifier::BOLD),
+    );
+    button(
+        b,
+        *super_terminal,
+        " \u{2726} super terminal ",
+        Style::default()
+            .fg(p.text)
+            .bg(p.surface0)
+            .add_modifier(Modifier::BOLD),
+    );
+    Some(OverlayRender {
+        area: q,
+        primary: *regular,
+        clear: Rect::default(),
+        cancel: *super_terminal,
+        navigator_popup: Rect::default(),
+        navigator_search: Rect::default(),
+        navigator_rows: Vec::new(),
+        worktree_search: Rect::default(),
+        worktree_rows: Vec::new(),
+        cursor: None,
+        ..OverlayRender::default()
+    })
+}
+
 fn render_terminal_agent_proposal_overlay(
     b: &mut Buffer,
     proposal: &crate::protocol::ClientShellTerminalAgentProposal,

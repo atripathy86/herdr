@@ -338,6 +338,7 @@ impl ClientShellState {
                         workspace_id: Some(workspace_id),
                         cwd: None,
                         focus: true,
+                        new_workspace: false,
                     }),
                     outcome,
                 );

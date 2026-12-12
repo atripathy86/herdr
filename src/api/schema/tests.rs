@@ -214,6 +214,7 @@ fn request_round_trips_for_terminal_agent_start() {
             workspace_id: Some("workspace_1".into()),
             cwd: Some("/tmp".into()),
             focus: false,
+            new_workspace: true,
         }),
     };
 

@@ -4383,6 +4383,9 @@
             "focus": {
               "type": "boolean"
             },
+            "new_workspace": {
+              "type": "boolean"
+            },
             "workspace_id": {
               "type": [
                 "string",

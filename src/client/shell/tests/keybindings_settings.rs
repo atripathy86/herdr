@@ -73,20 +73,43 @@ fn shell_new_controls_use_the_same_client_action_routes_as_keybinds() {
     state.compose(106, 20).expect("composed frame");
 
     let new_workspace = state.hits.new_workspace;
-    let create_workspace =
+    let new_workspace_click =
         state.handle_raw_events(vec![RawInputEvent::Mouse(crossterm::event::MouseEvent {
             kind: MouseEventKind::Down(MouseButton::Left),
             column: new_workspace.x + 1,
             row: new_workspace.y,
             modifiers: KeyModifiers::empty(),
         })]);
-    let [ClientShellAction::Endpoint { request, .. }] = &create_workspace.actions[..] else {
-        panic!("new workspace click should use the endpoint API");
+    assert!(new_workspace_click.actions.is_empty());
+    assert!(matches!(
+        state.overlay,
+        Some(ClientShellOverlay::NewTerminalChoice)
+    ));
+    let mut choose_regular = ClientShellInput::default();
+    state.choose_new_terminal(false, &mut choose_regular);
+    let [ClientShellAction::Endpoint { request, .. }] = &choose_regular.actions[..] else {
+        panic!("regular choice should use the endpoint API");
     };
     assert!(matches!(
         request.method,
         crate::api::schema::Method::WorkspaceCreate(_)
     ));
+
+    state.handle_raw_events(vec![RawInputEvent::Mouse(crossterm::event::MouseEvent {
+        kind: MouseEventKind::Down(MouseButton::Left),
+        column: new_workspace.x + 1,
+        row: new_workspace.y,
+        modifiers: KeyModifiers::empty(),
+    })]);
+    let mut choose_super = ClientShellInput::default();
+    state.choose_new_terminal(true, &mut choose_super);
+    let [ClientShellAction::Endpoint { request, .. }] = &choose_super.actions[..] else {
+        panic!("super choice should use the endpoint API");
+    };
+    let crate::api::schema::Method::TerminalAgentStart(params) = &request.method else {
+        panic!("super choice should start a terminal agent");
+    };
+    assert!(params.new_workspace);
 
     let new_tab = state.hits.new_tab;
     let open_new_tab =
