@@ -1,6 +1,31 @@
 use super::*;
 
 impl ClientShellState {
+    pub(super) fn respond_terminal_agent_proposal(
+        &mut self,
+        approve: bool,
+        outcome: &mut ClientShellInput,
+    ) {
+        let proposal = match self.overlay.take() {
+            Some(ClientShellOverlay::TerminalAgentProposal(proposal)) => proposal,
+            other => {
+                self.overlay = other;
+                return;
+            }
+        };
+        self.chrome_drag = None;
+        self.push_endpoint_method(
+            crate::api::schema::Method::TerminalAgentRespond(
+                crate::api::schema::TerminalAgentRespondParams {
+                    proposal_id: proposal.proposal_id,
+                    approve,
+                },
+            ),
+            outcome,
+        );
+        outcome.repaint = true;
+    }
+
     pub(super) fn dismiss_product_announcement(&mut self, outcome: &mut ClientShellInput) {
         let announcement = match self.overlay.take() {
             Some(ClientShellOverlay::ProductAnnouncement(announcement)) => announcement,
@@ -885,6 +910,22 @@ impl ClientShellState {
                 _ => {}
             }
             outcome.repaint = true;
+            return;
+        }
+
+        if matches!(
+            self.overlay,
+            Some(ClientShellOverlay::TerminalAgentProposal(_))
+        ) {
+            match key.code {
+                KeyCode::Enter | KeyCode::Char('y') => {
+                    self.respond_terminal_agent_proposal(true, outcome);
+                }
+                KeyCode::Esc | KeyCode::Char('n') | KeyCode::Char('q') => {
+                    self.respond_terminal_agent_proposal(false, outcome);
+                }
+                _ => {}
+            }
             return;
         }
 

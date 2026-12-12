@@ -864,7 +864,7 @@ impl ClientShellState {
         use crate::api::schema::{
             Method, PaneDirection, PaneFocusDirectionParams, PaneResizeParams, PaneSplitParams,
             PaneSwapParams, PaneTarget, PaneZoomMode, PaneZoomParams, SplitDirection,
-            TabCreateParams, TabMoveParams, TabTarget, WorkspaceTarget,
+            TabCreateParams, TabMoveParams, TabTarget, TerminalAgentStartParams, WorkspaceTarget,
         };
         use crate::input::KeybindAction;
 
@@ -1024,6 +1024,13 @@ impl ClientShellState {
                     focus: true,
                     label: None,
                     env: Default::default(),
+                }))
+            }
+            KeybindAction::NewSuperTerminal => {
+                Some(Method::TerminalAgentStart(TerminalAgentStartParams {
+                    workspace_id: Some(focused_workspace),
+                    cwd: None,
+                    focus: true,
                 }))
             }
             KeybindAction::FocusPaneLeft

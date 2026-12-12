@@ -196,6 +196,12 @@ pub enum AppEvent {
         results: Vec<WorkspaceGitStatus>,
         cache_updates: Vec<(std::path::PathBuf, GitStatusCacheEntry)>,
     },
+    /// A terminal-agent link captured decoded activity from its terminal pane.
+    TerminalAgentActivity {
+        pane_id: PaneId,
+        input_text: String,
+        output_text: String,
+    },
     /// Background validation of a saved membership after session restore.
     RestoredWorktreeSpaceChecked {
         workspace_id: String,

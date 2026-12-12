@@ -263,6 +263,16 @@ pub(super) fn snapshot_with_completions(
         panes,
         agents,
         commands: app.client_shell_command_manifest(),
+        terminal_agent_proposal: app.pending_terminal_agent_proposal().and_then(
+            |(proposal, terminal_pane_id, agent_pane_id)| {
+                Some(protocol::ClientShellTerminalAgentProposal {
+                    proposal_id: proposal.proposal_id.clone(),
+                    terminal_pane_id: terminal_pane_id?,
+                    agent_pane_id: agent_pane_id?,
+                    command: proposal.command.clone(),
+                })
+            },
+        ),
     };
     (shell, completions)
 }

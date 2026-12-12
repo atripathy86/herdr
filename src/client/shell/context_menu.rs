@@ -47,6 +47,7 @@ impl ClientContextMenuOverlay {
             ],
             ClientContextMenuTarget::Tab { .. } => vec![
                 item("New tab", Action::NewTab),
+                item("New super terminal", Action::NewSuperTerminal),
                 item("Rename", Action::Rename),
                 item("Close", Action::Close),
             ],
@@ -330,6 +331,16 @@ impl ClientShellState {
                         outcome,
                     );
                 }
+            }
+            ClientContextMenuAction::NewSuperTerminal => {
+                self.push_endpoint_method(
+                    Method::TerminalAgentStart(crate::api::schema::TerminalAgentStartParams {
+                        workspace_id: Some(workspace_id),
+                        cwd: None,
+                        focus: true,
+                    }),
+                    outcome,
+                );
             }
             ClientContextMenuAction::Rename => {
                 let tab = self

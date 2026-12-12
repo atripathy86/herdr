@@ -63,6 +63,9 @@ pub(crate) fn render_client_overlay(
         }
         ClientShellOverlay::Rename(v) => render_rename_overlay(b, v, p),
         ClientShellOverlay::ConfirmClose(v) => render_confirm_close_overlay(b, v, p),
+        ClientShellOverlay::TerminalAgentProposal(v) => {
+            render_terminal_agent_proposal_overlay(b, v, p)
+        }
         ClientShellOverlay::Help(v) => render_help_overlay(b, v, k, p),
         ClientShellOverlay::Navigator(v) => {
             render_navigator_overlay(b, v, endpoints, active_endpoint_id, p)
@@ -1247,6 +1250,69 @@ fn render_help_overlay(
         ..OverlayRender::default()
     })
 }
+fn render_terminal_agent_proposal_overlay(
+    b: &mut Buffer,
+    proposal: &crate::protocol::ClientShellTerminalAgentProposal,
+    p: &Palette,
+) -> Option<OverlayRender> {
+    let q = popup(b.area, 64, 6)?;
+    let i = panel(b, q, p.accent, p.panel_bg)?;
+    put_text(
+        b,
+        i.x,
+        i.y,
+        i.width,
+        " terminal agent proposal",
+        Style::default()
+            .fg(p.accent)
+            .bg(p.panel_bg)
+            .add_modifier(Modifier::BOLD),
+    );
+    put_text(
+        b,
+        i.x,
+        i.y + 1,
+        i.width,
+        &format!(" run: {}", proposal.command),
+        Style::default().fg(p.text).bg(p.panel_bg),
+    );
+    let rs = row(i, &[13, 14], 2, 3);
+    let [ok, cancel] = rs.as_slice() else {
+        return None;
+    };
+    button(
+        b,
+        *ok,
+        " \u{21b5} run ",
+        Style::default()
+            .fg(p.fill_foreground())
+            .bg(p.accent)
+            .add_modifier(Modifier::BOLD),
+    );
+    button(
+        b,
+        *cancel,
+        " esc dismiss ",
+        Style::default()
+            .fg(p.text)
+            .bg(p.surface0)
+            .add_modifier(Modifier::BOLD),
+    );
+    Some(OverlayRender {
+        area: q,
+        primary: *ok,
+        clear: Rect::default(),
+        cancel: *cancel,
+        navigator_popup: Rect::default(),
+        navigator_search: Rect::default(),
+        navigator_rows: Vec::new(),
+        worktree_search: Rect::default(),
+        worktree_rows: Vec::new(),
+        cursor: None,
+        ..OverlayRender::default()
+    })
+}
+
 fn render_confirm_close_overlay(
     b: &mut Buffer,
     c: &ClientConfirmCloseOverlay,

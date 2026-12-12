@@ -4,6 +4,7 @@ pub(crate) enum ConfigEdit<'a> {
     StatusIndicators(super::StatusIndicatorStyle),
     Sound(bool),
     ToastDelivery(super::ToastDelivery),
+    TerminalAgentMode(crate::terminal::agent_link::TerminalAgentMode),
 }
 
 impl ConfigEdit<'_> {
@@ -13,6 +14,7 @@ impl ConfigEdit<'_> {
             Self::StatusIndicators(_) => "status indicators",
             Self::Sound(_) => "sound setting",
             Self::ToastDelivery(_) => "toast setting",
+            Self::TerminalAgentMode(_) => "terminal agent mode",
         }
     }
 
@@ -41,6 +43,15 @@ impl ConfigEdit<'_> {
                 };
                 let content = super::upsert_section_value(content, "ui.toast", "delivery", value);
                 super::remove_section_key(&content, "ui.toast", "enabled")
+            }
+            Self::TerminalAgentMode(mode) => {
+                let value = match mode {
+                    crate::terminal::agent_link::TerminalAgentMode::Conversational => {
+                        "\"conversational\""
+                    }
+                    crate::terminal::agent_link::TerminalAgentMode::Proactive => "\"proactive\"",
+                };
+                super::upsert_section_value(content, "terminal_agent", "mode", value)
             }
         }
     }

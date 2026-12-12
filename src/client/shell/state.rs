@@ -2,6 +2,7 @@ use super::*;
 
 pub(super) const MIN_TAB_WIDTH: u16 = 8;
 pub(super) const NEW_TAB_WIDTH: u16 = 3;
+pub(super) const NEW_SUPER_TERMINAL_WIDTH: u16 = 3;
 pub(super) const WORKSPACE_HEADER_ROWS: u16 = 2;
 const ENDPOINT_ERROR_TIMEOUT_SECS: u64 = 5;
 
@@ -27,6 +28,7 @@ pub(crate) struct ClientShellConfig {
     pub(super) status_indicators: crate::config::StatusIndicatorStyle,
     pub(super) sound_enabled: bool,
     pub(super) toast_delivery: crate::config::ToastDelivery,
+    pub(super) terminal_agent_mode: crate::terminal::agent_link::TerminalAgentMode,
     pub(super) toast_delay_seconds: u64,
     pub(super) toast_position: crate::config::ToastHerdrPosition,
     pub(super) copy_on_select: bool,
@@ -105,6 +107,7 @@ pub(super) struct ShellHitMap {
     pub(super) sidebar_toggle: Rect,
     pub(super) new_workspace: Rect,
     pub(super) new_tab: Rect,
+    pub(super) new_super_terminal: Rect,
     pub(super) tab_scroll_left: Rect,
     pub(super) tab_scroll_right: Rect,
     pub(super) mobile_switch: Rect,
@@ -291,6 +294,7 @@ pub(super) enum ClientShellOverlayKind {
     ContextMenu,
     GlobalMenu,
     Settings,
+    TerminalAgentProposal,
 }
 
 #[derive(Debug)]
@@ -388,6 +392,7 @@ pub(super) enum ClientSettingsSection {
     Sound,
     Toast,
     Integrations,
+    TerminalAgent,
 }
 
 impl ClientSettingsSection {
@@ -397,6 +402,7 @@ impl ClientSettingsSection {
         Self::Sound,
         Self::Toast,
         Self::Integrations,
+        Self::TerminalAgent,
     ];
 
     pub(super) fn label(self) -> &'static str {
@@ -406,6 +412,7 @@ impl ClientSettingsSection {
             Self::Sound => "sound",
             Self::Toast => "toasts",
             Self::Integrations => "integrations",
+            Self::TerminalAgent => "terminal agent",
         }
     }
 }
@@ -518,6 +525,7 @@ pub(super) enum ClientContextMenuAction {
     RemoveWorktree,
     ToggleGroup,
     NewTab,
+    NewSuperTerminal,
     RenamePane,
     ClearPaneName,
     SwapWithFocusedPane,
@@ -595,6 +603,7 @@ pub(super) enum ClientShellOverlay {
     ContextMenu(ClientContextMenuOverlay),
     GlobalMenu(ClientGlobalMenuOverlay),
     Settings(ClientSettingsOverlay),
+    TerminalAgentProposal(crate::protocol::ClientShellTerminalAgentProposal),
 }
 
 impl ClientShellOverlay {
@@ -611,6 +620,7 @@ impl ClientShellOverlay {
             Self::WorktreeOpen(_) => ClientShellOverlayKind::WorktreeOpen,
             Self::WorktreeRemove(_) => ClientShellOverlayKind::WorktreeRemove,
             Self::ContextMenu(_) => ClientShellOverlayKind::ContextMenu,
+            Self::TerminalAgentProposal(_) => ClientShellOverlayKind::TerminalAgentProposal,
             Self::GlobalMenu(_) => ClientShellOverlayKind::GlobalMenu,
             Self::Settings(_) => ClientShellOverlayKind::Settings,
         }
@@ -1567,6 +1577,34 @@ impl ClientShellState {
                     self.dismissed_product_announcement = None;
                 }
             }
+        }
+        match snapshot.terminal_agent_proposal.as_ref() {
+            Some(proposal) => {
+                let already_open = matches!(
+                    self.overlay.as_ref(),
+                    Some(ClientShellOverlay::TerminalAgentProposal(current))
+                        if current.proposal_id == proposal.proposal_id
+                );
+                let may_open = self.overlay.is_none()
+                    || matches!(
+                        self.overlay.as_ref(),
+                        Some(ClientShellOverlay::TerminalAgentProposal(_))
+                    );
+                if may_open && !already_open {
+                    self.overlay =
+                        Some(ClientShellOverlay::TerminalAgentProposal(proposal.clone()));
+                    self.chrome_drag = None;
+                }
+            }
+            None if matches!(
+                self.overlay.as_ref(),
+                Some(ClientShellOverlay::TerminalAgentProposal(_))
+            ) =>
+            {
+                self.overlay = None;
+                self.chrome_drag = None;
+            }
+            None => {}
         }
         if let Some(ClientShellOverlay::ReleaseNotes(current)) = self.overlay.as_ref() {
             match snapshot.release_notes.as_ref() {

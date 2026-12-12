@@ -1578,6 +1578,7 @@ pub struct PaneRuntime {
     // Task handles for deterministic shutdown
     compression: TerminalCompressionTask,
     detect_handle: Option<tokio::task::AbortHandle>,
+    terminal_agent_tap: crate::terminal::agent_link::TerminalAgentTap,
 }
 
 enum PaneRuntimeIo {
@@ -2629,6 +2630,7 @@ impl PaneRuntime {
         let content_seq = Arc::new(AtomicU64::new(0));
         let content_write_lock = Arc::new(Mutex::new(()));
         let detection_content_seq = Arc::new(AtomicU64::new(0));
+        let terminal_agent_tap = crate::terminal::agent_link::TerminalAgentTap::default();
 
         let io = {
             let terminal = terminal.clone();
@@ -2644,7 +2646,9 @@ impl PaneRuntime {
             let compression_wake = compression.notifier();
             let rt = tokio::runtime::Handle::current();
             let delay_rt = rt.clone();
+            let terminal_agent_read_tap = terminal_agent_tap.clone();
             let on_read = Box::new(move |bytes: &[u8]| {
+                terminal_agent_read_tap.record_output(bytes);
                 let _content_write_guard = match content_write_lock.lock() {
                     Ok(guard) => guard,
                     Err(poisoned) => poisoned.into_inner(),
@@ -2751,6 +2755,7 @@ impl PaneRuntime {
             preserve_processes_on_drop: true,
             compression,
             detect_handle: Some(detect_handle),
+            terminal_agent_tap,
         })
     }
 
@@ -2794,6 +2799,7 @@ impl PaneRuntime {
         let compression = TerminalCompressionTask::spawn(pane_id, terminal.clone());
         let kitty_keyboard_flags = Arc::new(AtomicU16::new(0));
         let content_write_lock = Arc::new(Mutex::new(()));
+        let terminal_agent_tap = crate::terminal::agent_link::TerminalAgentTap::default();
 
         let spawned = crate::pty::backend::spawn_with_portable_pty(rows, cols, cmd)
             .inspect_err(|err| error!(pane = pane_id.raw(), err = %err, "{spawn_error_message}"))?;
@@ -2854,7 +2860,9 @@ impl PaneRuntime {
             let reported_cwd = reported_cwd.clone();
             let compression_wake = compression.notifier();
             let rt = tokio::runtime::Handle::current();
+            let terminal_agent_read_tap = terminal_agent_tap.clone();
             let on_read = Box::new(move |bytes: &[u8]| {
+                terminal_agent_read_tap.record_output(bytes);
                 let _content_write_guard = match content_write_lock.lock() {
                     Ok(guard) => guard,
                     Err(poisoned) => poisoned.into_inner(),
@@ -3378,6 +3386,7 @@ impl PaneRuntime {
             preserve_processes_on_drop: false,
             compression,
             detect_handle,
+            terminal_agent_tap,
         })
     }
 
@@ -3764,7 +3773,20 @@ impl PaneRuntime {
     }
 
     pub fn try_send_bytes(&self, bytes: Bytes) -> Result<(), mpsc::error::TrySendError<Bytes>> {
+        self.terminal_agent_tap.record_input(&bytes);
         self.io.try_send_bytes(bytes)
+    }
+
+    /// Bind a terminal-agent activity capture to this pane's PTY paths.
+    pub fn attach_terminal_agent_capture(
+        &self,
+        capture: std::sync::Arc<crate::terminal::agent_link::TerminalAgentCapture>,
+    ) {
+        self.terminal_agent_tap.attach(capture);
+    }
+
+    pub fn detach_terminal_agent_capture(&self) {
+        self.terminal_agent_tap.detach();
     }
 
     /// Preflight a complete API command without changing input queue semantics.
@@ -4179,6 +4201,7 @@ impl PaneRuntime {
                 preserve_processes_on_drop: true,
                 compression,
                 detect_handle: Some(tokio::spawn(async {}).abort_handle()),
+                terminal_agent_tap: Default::default(),
             },
             rx,
         )
@@ -5531,6 +5554,7 @@ mod tests {
             preserve_processes_on_drop: true,
             compression,
             detect_handle: Some(tokio::spawn(async {}).abort_handle()),
+            terminal_agent_tap: Default::default(),
         };
 
         assert!(runtime.try_send_focus_event(crate::ghostty::FocusEvent::Gained));
@@ -5571,6 +5595,7 @@ mod tests {
             preserve_processes_on_drop: true,
             compression,
             detect_handle: Some(tokio::spawn(async {}).abort_handle()),
+            terminal_agent_tap: Default::default(),
         };
 
         assert!(!runtime.try_send_focus_event(crate::ghostty::FocusEvent::Gained));

@@ -104,6 +104,10 @@ pub enum ResponseResult {
     AgentPrompted {
         agent: AgentInfo,
     },
+    TerminalAgentStarted {
+        terminal: super::panes::PaneInfo,
+        agent: AgentInfo,
+    },
     AgentList {
         agents: Vec<AgentInfo>,
     },

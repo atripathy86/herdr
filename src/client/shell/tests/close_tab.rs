@@ -32,7 +32,15 @@ fn request_close(state: &mut ClientShellState, menu: bool) -> ClientShellInput {
     if menu {
         state.open_tab_context_menu("tab_1".into(), 30, 1);
         state.compose(106, 24).unwrap();
-        let close_row = state.hits.context_menu_rows[2].0;
+        let index = match state.overlay.as_ref() {
+            Some(ClientShellOverlay::ContextMenu(menu)) => menu
+                .items()
+                .iter()
+                .position(|item| item.action == ClientContextMenuAction::Close)
+                .unwrap(),
+            _ => panic!("tab menu"),
+        };
+        let close_row = state.hits.context_menu_rows[index].0;
         click(state, close_row)
     } else {
         let mut outcome = ClientShellInput::default();

@@ -493,6 +493,18 @@ impl TerminalRuntime {
         self.0.try_send_bytes(bytes)
     }
 
+    /// Bind a terminal-agent activity capture to this terminal's PTY paths.
+    pub fn attach_terminal_agent_capture(
+        &self,
+        capture: std::sync::Arc<crate::terminal::agent_link::TerminalAgentCapture>,
+    ) {
+        self.0.attach_terminal_agent_capture(capture);
+    }
+
+    pub fn detach_terminal_agent_capture(&self) {
+        self.0.detach_terminal_agent_capture();
+    }
+
     pub(crate) fn validate_input_submission(&self, bytes: &[u8]) -> std::io::Result<()> {
         self.0.validate_input_submission(bytes)
     }

@@ -997,6 +997,19 @@ pub struct AppState {
     /// Terminal runtimes that should be shut down by the app/runtime layer
     /// after state has detached their terminal metadata.
     pub(crate) terminal_runtime_shutdowns: Vec<crate::terminal::TerminalId>,
+    /// Active terminal-agent links, keyed by the user terminal's id.
+    pub(crate) terminal_agent_links: std::collections::HashMap<
+        crate::terminal::TerminalId,
+        super::terminal_agent::TerminalAgentLinkState,
+    >,
+    /// Fenced run proposals from terminal agents awaiting user approval.
+    pub(crate) terminal_agent_proposals:
+        std::collections::VecDeque<super::terminal_agent::TerminalAgentProposalState>,
+    pub(crate) next_terminal_agent_proposal_id: u64,
+    pub(crate) next_terminal_agent_name_index: u64,
+    /// Configured interactive agent kind for new terminal-agent links.
+    pub(crate) terminal_agent_kind: String,
+    pub(crate) terminal_agent_mode: crate::terminal::agent_link::TerminalAgentMode,
 }
 
 impl AppState {
@@ -1229,6 +1242,12 @@ impl AppState {
             host_cell_size: crate::kitty_graphics::HostCellSize::default(),
             session_dirty: false,
             terminal_runtime_shutdowns: Vec::new(),
+            terminal_agent_links: std::collections::HashMap::new(),
+            terminal_agent_proposals: std::collections::VecDeque::new(),
+            next_terminal_agent_proposal_id: 0,
+            next_terminal_agent_name_index: 1,
+            terminal_agent_kind: "opencode".to_string(),
+            terminal_agent_mode: crate::terminal::agent_link::TerminalAgentMode::Conversational,
         }
     }
 

@@ -180,6 +180,8 @@ mod tests {
             "agent.start",
             "agent.prompt",
             "agent.send_keys",
+            "terminal_agent.start",
+            "terminal_agent.respond",
             "pane.split",
             "pane.swap",
             "pane.move",

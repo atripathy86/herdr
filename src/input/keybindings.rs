@@ -33,6 +33,7 @@ pub(crate) enum KeybindAction {
     PreviousAgent,
     NextAgent,
     NewTab,
+    NewSuperTerminal,
     RenameTab,
     PreviousTab,
     NextTab,
@@ -113,6 +114,10 @@ pub(crate) fn resolve_non_indexed_action(
         (&keybinds.previous_agent, KeybindAction::PreviousAgent),
         (&keybinds.next_agent, KeybindAction::NextAgent),
         (&keybinds.new_tab, KeybindAction::NewTab),
+        (
+            &keybinds.new_super_terminal,
+            KeybindAction::NewSuperTerminal,
+        ),
         (&keybinds.rename_tab, KeybindAction::RenameTab),
         (&keybinds.previous_tab, KeybindAction::PreviousTab),
         (&keybinds.next_tab, KeybindAction::NextTab),

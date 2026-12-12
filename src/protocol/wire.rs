@@ -948,6 +948,19 @@ pub struct ClientShellSnapshot {
     pub panes: Vec<ClientShellPane>,
     pub agents: Vec<ClientShellAgent>,
     pub commands: Vec<ClientShellCommand>,
+    /// Oldest terminal-agent command proposal awaiting approval. Nullable so
+    /// older clients and endpoints without terminal agents keep decoding.
+    /// No skip attribute: this struct also round-trips through bincode.
+    #[serde(default)]
+    pub terminal_agent_proposal: Option<ClientShellTerminalAgentProposal>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClientShellTerminalAgentProposal {
+    pub proposal_id: String,
+    pub terminal_pane_id: String,
+    pub agent_pane_id: String,
+    pub command: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -2859,6 +2872,7 @@ mod tests {
                 action: ClientShellCommandAction::Shell,
                 description: Some("deploy".into()),
             }],
+            terminal_agent_proposal: None,
         }));
         let encoded = bincode::serde::encode_to_vec(&msg, bincode::config::standard()).unwrap();
         let (decoded, _): (ServerMessage, _) =

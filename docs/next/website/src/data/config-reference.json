@@ -446,6 +446,22 @@
           "type": "boolean",
           "default": "true",
           "description": "Render pane images in Kitty graphics-compatible outer terminals. Applications use the standard Kitty graphics protocol through pane terminal output; the external socket pane-overlay API is no longer available. Set false to disable graphics rendering. Restart the server or reattach the client after changing it. In remote sessions, server configuration controls Kitty graphics parsing while local client configuration controls outer-terminal output."
+        },
+        {
+          "key": "terminal_agent.agent",
+          "type": "string",
+          "default": "\"opencode\"",
+          "description": "Interactive agent kind launched for new super terminals. Must match a supported interactive agent label such as \"opencode\" or \"github-copilot\"."
+        },
+        {
+          "key": "terminal_agent.mode",
+          "type": "enum",
+          "default": "conversational",
+          "values": [
+            "conversational",
+            "proactive"
+          ],
+          "description": "How the terminal agent reacts to streamed super terminal activity. Conversational agents stay quiet unless addressed; proactive agents may volunteer observations and proposals."
         }
       ]
     },
@@ -642,6 +658,12 @@
           "type": "keybinding",
           "default": "\"prefix+c\"",
           "description": "Create a new tab in the active workspace."
+        },
+        {
+          "key": "keys.new_super_terminal",
+          "type": "keybinding",
+          "default": "unset",
+          "description": "Create a new super terminal: a new tab pairing a terminal pane with a linked terminal agent that receives the terminal's activity. Unset by default; the tab-bar button and tab context menu also create super terminals."
         },
         {
           "key": "keys.rename_tab",

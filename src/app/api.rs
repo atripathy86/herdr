@@ -197,6 +197,16 @@ impl App {
             return Vec::new();
         }
 
+        if let AppEvent::TerminalAgentActivity {
+            pane_id,
+            input_text,
+            output_text,
+        } = ev
+        {
+            self.handle_terminal_agent_activity(pane_id, input_text, output_text);
+            return Vec::new();
+        }
+
         if let AppEvent::WorktreeAddFinished(result) = ev {
             self.handle_api_worktree_add_finished(*result);
             return Vec::new();
@@ -1143,6 +1153,12 @@ impl App {
                 return self.handle_agent_view_clear(request.id, params);
             }
             Method::AgentStart(params) => return self.handle_agent_start(request.id, params),
+            Method::TerminalAgentStart(params) => {
+                return self.handle_terminal_agent_start(request.id, params);
+            }
+            Method::TerminalAgentRespond(params) => {
+                return self.handle_terminal_agent_respond(request.id, params);
+            }
             Method::AgentPrompt(_) => {
                 return responses::encode_error(
                     request.id,

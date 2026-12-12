@@ -207,6 +207,39 @@ fn generated_protocol_schema_artifact_is_current() {
 }
 
 #[test]
+fn request_round_trips_for_terminal_agent_start() {
+    let request = Request {
+        id: "req_terminal_agent_start".into(),
+        method: Method::TerminalAgentStart(TerminalAgentStartParams {
+            workspace_id: Some("workspace_1".into()),
+            cwd: Some("/tmp".into()),
+            focus: false,
+        }),
+    };
+
+    let json = serde_json::to_value(&request).unwrap();
+    assert_eq!(json["method"], "terminal_agent.start");
+    let restored: Request = serde_json::from_value(json).unwrap();
+    assert_eq!(restored, request);
+}
+
+#[test]
+fn request_round_trips_for_terminal_agent_respond() {
+    let request = Request {
+        id: "req_terminal_agent_respond".into(),
+        method: Method::TerminalAgentRespond(TerminalAgentRespondParams {
+            proposal_id: "taprop-1".into(),
+            approve: false,
+        }),
+    };
+
+    let json = serde_json::to_value(&request).unwrap();
+    assert_eq!(json["method"], "terminal_agent.respond");
+    let restored: Request = serde_json::from_value(json).unwrap();
+    assert_eq!(restored, request);
+}
+
+#[test]
 fn request_round_trips_for_server_stop() {
     let request = Request {
         id: "req_stop".into(),

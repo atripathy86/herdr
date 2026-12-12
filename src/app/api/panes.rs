@@ -1957,6 +1957,16 @@ impl App {
     }
 
     pub(super) fn handle_pane_close(&mut self, id: String, target: PaneTarget) -> String {
+        // Terminal-agent pairs close together: closing either pane closes both.
+        if let Some((ws_idx, pane_id)) = self.parse_pane_id(&target.pane_id) {
+            if let Some(partner_target) = self.terminal_agent_partner_close_target(ws_idx, pane_id)
+            {
+                let _ = self.close_pane(id.clone(), &partner_target);
+                if self.parse_pane_id(&target.pane_id).is_none() {
+                    return encode_success(id, ResponseResult::Ok {});
+                }
+            }
+        }
         match self.close_pane(id.clone(), &target) {
             Ok(()) => encode_success(id, ResponseResult::Ok {}),
             Err(response) => response,

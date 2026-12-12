@@ -197,6 +197,18 @@ pub(super) fn render_settings_overlay(
         ClientSettingsSection::Integrations => {
             render_integrations(buffer, content, settings, palette);
         }
+        ClientSettingsSection::TerminalAgent => {
+            render_choice_section(
+                buffer,
+                content,
+                "terminal agent mode",
+                "how the agent reacts to streamed super terminal activity",
+                &["conversational", "proactive"],
+                settings.selected,
+                palette,
+                &mut choice_hits,
+            );
+        }
     }
 
     let installable = settings

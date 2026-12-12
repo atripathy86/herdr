@@ -24,6 +24,7 @@ mod runtime;
 mod session;
 pub mod state;
 mod tab_bar_status;
+mod terminal_agent;
 mod terminal_targets;
 mod terminal_titles;
 mod theme_sync;
@@ -163,6 +164,9 @@ pub struct App {
     pub(crate) last_presentation_at: Option<Instant>,
     pub render_notify: Arc<Notify>,
     pub(crate) render_dirty: Arc<crate::render_signal::RenderSignal>,
+    /// Flusher tasks draining terminal-agent activity captures.
+    pub(crate) terminal_agent_flushers:
+        HashMap<crate::terminal::TerminalId, tokio::task::AbortHandle>,
     pub(crate) full_redraw_pending: bool,
     pub(crate) overlay_panes: HashMap<crate::layout::PaneId, OverlayPaneState>,
     pub(crate) config_reloaded_from_disk: bool,
@@ -588,6 +592,12 @@ impl App {
             host_cell_size: crate::kitty_graphics::HostCellSize::default(),
             session_dirty: false,
             terminal_runtime_shutdowns: Vec::new(),
+            terminal_agent_links: HashMap::new(),
+            terminal_agent_proposals: std::collections::VecDeque::new(),
+            next_terminal_agent_proposal_id: 0,
+            next_terminal_agent_name_index: 1,
+            terminal_agent_kind: config.terminal_agent.agent.clone(),
+            terminal_agent_mode: config.terminal_agent.mode,
         };
 
         state.terminals = restored_terminals;
@@ -636,6 +646,7 @@ impl App {
             last_api_notification_at: None,
             state,
             pixel_mouse_available: false,
+            terminal_agent_flushers: HashMap::new(),
             terminal_runtimes: restored_terminal_runtimes,
             event_tx,
             event_rx,
@@ -938,6 +949,11 @@ impl App {
                 self.state.sound = config.ui.sound.clone();
                 self.state.toast_config = config.ui.toast.clone();
             }
+        }
+
+        if !invalid_section("terminal_agent") {
+            self.state.terminal_agent_kind = config.terminal_agent.agent.clone();
+            self.state.terminal_agent_mode = config.terminal_agent.mode;
         }
 
         if !invalid_section("session")

@@ -53,6 +53,10 @@ impl ClientShellState {
             ClientSettingsSection::Sound => usize::from(!self.config.sound_enabled),
             ClientSettingsSection::Toast => toast_index(self.config.toast_delivery),
             ClientSettingsSection::Integrations => 0,
+            ClientSettingsSection::TerminalAgent => usize::from(matches!(
+                self.config.terminal_agent_mode,
+                crate::terminal::agent_link::TerminalAgentMode::Proactive
+            )),
         }
     }
 
@@ -101,6 +105,7 @@ impl ClientShellState {
                 ClientSettingsSection::Indicators | ClientSettingsSection::Sound => 2,
                 ClientSettingsSection::Toast => 4,
                 ClientSettingsSection::Integrations => settings.integrations.len(),
+                ClientSettingsSection::TerminalAgent => 2,
             },
             _ => 0,
         }
@@ -228,6 +233,17 @@ impl ClientShellState {
                 );
             }
             ClientSettingsSection::Integrations => self.install_recommended_integrations(outcome),
+            ClientSettingsSection::TerminalAgent => {
+                let mode = if selected == 0 {
+                    crate::terminal::agent_link::TerminalAgentMode::Conversational
+                } else {
+                    crate::terminal::agent_link::TerminalAgentMode::Proactive
+                };
+                self.save_settings_edit(
+                    crate::config::ConfigEdit::TerminalAgentMode(mode),
+                    outcome,
+                );
+            }
         }
     }
 

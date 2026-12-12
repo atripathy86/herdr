@@ -38,6 +38,7 @@ impl App {
         for terminal_id in terminal_ids {
             self.shutdown_terminal_runtime(terminal_id);
         }
+        self.cleanup_terminal_agent_links();
     }
 
     pub(crate) fn sync_agent_metadata_deadline(&mut self) {

@@ -4357,6 +4357,41 @@
           ],
           "type": "object"
         },
+        "TerminalAgentRespondParams": {
+          "properties": {
+            "approve": {
+              "type": "boolean"
+            },
+            "proposal_id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "proposal_id",
+            "approve"
+          ],
+          "type": "object"
+        },
+        "TerminalAgentStartParams": {
+          "properties": {
+            "cwd": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "focus": {
+              "type": "boolean"
+            },
+            "workspace_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
         "ToastHerdrPosition": {
           "enum": [
             "top-left",
@@ -5425,6 +5460,38 @@
             },
             "params": {
               "$ref": "#/schemas/request/$defs/AgentWaitParams"
+            }
+          },
+          "required": [
+            "method",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "terminal_agent.start",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/schemas/request/$defs/TerminalAgentStartParams"
+            }
+          },
+          "required": [
+            "method",
+            "params"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "terminal_agent.respond",
+              "type": "string"
+            },
+            "params": {
+              "$ref": "#/schemas/request/$defs/TerminalAgentRespondParams"
             }
           },
           "required": [
@@ -9488,6 +9555,26 @@
               },
               "required": [
                 "type",
+                "agent"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "agent": {
+                  "$ref": "#/schemas/success_response/$defs/AgentInfo"
+                },
+                "terminal": {
+                  "$ref": "#/schemas/success_response/$defs/PaneInfo"
+                },
+                "type": {
+                  "const": "terminal_agent_started",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "terminal",
                 "agent"
               ],
               "type": "object"

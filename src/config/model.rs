@@ -262,6 +262,25 @@ pub struct TerminalConfig {
     pub kitty_graphics: Option<bool>,
 }
 
+/// Configuration for terminal-agent ("super terminal") sessions.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default)]
+pub struct TerminalAgentConfig {
+    /// Interactive agent kind launched for new super terminals.
+    pub agent: String,
+    /// How the agent responds to streamed terminal activity.
+    pub mode: crate::terminal::agent_link::TerminalAgentMode,
+}
+
+impl Default for TerminalAgentConfig {
+    fn default() -> Self {
+        Self {
+            agent: "opencode".to_string(),
+            mode: crate::terminal::agent_link::TerminalAgentMode::Conversational,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(default)]
 pub struct SessionConfig {
@@ -314,6 +333,7 @@ pub struct Config {
     pub onboarding: Option<bool>,
     pub theme: ThemeConfig,
     pub terminal: TerminalConfig,
+    pub terminal_agent: TerminalAgentConfig,
     pub session: SessionConfig,
     pub server: ServerConfig,
     pub update: UpdateConfig,
@@ -389,6 +409,9 @@ pub struct KeysConfig {
     pub remote_image_paste: String,
     /// Create a new tab in the active workspace. Default: "prefix+c"
     pub new_tab: BindingConfig,
+    /// Create a new super terminal: a tab pairing a terminal with a linked
+    /// terminal agent. Unset by default.
+    pub new_super_terminal: BindingConfig,
     /// Rename the active tab. Default: "prefix+shift+t".
     pub rename_tab: BindingConfig,
     /// Select the previous tab. Default: "prefix+p".
@@ -526,6 +549,8 @@ pub(crate) struct KeysConfigOverlay {
     remote_image_paste: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     new_tab: Option<BindingConfig>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    new_super_terminal: Option<BindingConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
     rename_tab: Option<BindingConfig>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -670,6 +695,7 @@ impl<'de> Deserialize<'de> for KeysConfig {
         apply_field!(focus_agent);
         apply_field!(remote_image_paste);
         apply_field!(new_tab);
+        apply_field!(new_super_terminal);
         apply_field!(rename_tab);
         apply_field!(previous_tab);
         apply_field!(next_tab);
@@ -775,6 +801,7 @@ impl KeysConfig {
         copy_effective_indexed_field!(focus_agent, keybinds.focus_agent);
         copy_user_field!(remote_image_paste);
         copy_effective_action_field!(new_tab, keybinds.new_tab);
+        copy_effective_action_field!(new_super_terminal, keybinds.new_super_terminal);
         copy_effective_action_field!(rename_tab, keybinds.rename_tab);
         copy_effective_action_field!(previous_tab, keybinds.previous_tab);
         copy_effective_action_field!(next_tab, keybinds.next_tab);
@@ -1147,6 +1174,7 @@ impl Default for KeysConfig {
             focus_agent: BindingConfig::empty(),
             remote_image_paste: "ctrl+v".into(),
             new_tab: BindingConfig::one("prefix+c"),
+            new_super_terminal: BindingConfig::empty(),
             rename_tab: BindingConfig::one("prefix+shift+t"),
             previous_tab: BindingConfig::one("prefix+p"),
             next_tab: BindingConfig::one("prefix+n"),
@@ -1578,6 +1606,26 @@ directory = "~/Projects/herdr-worktrees"
 "#;
         let config: Config = toml::from_str(toml).unwrap();
         assert_eq!(config.worktrees.directory, "~/Projects/herdr-worktrees");
+    }
+
+    #[test]
+    fn terminal_agent_section_parses_and_defaults() {
+        let default_config = toml::from_str::<Config>("").unwrap();
+        assert_eq!(default_config.terminal_agent.agent, "opencode");
+        assert_eq!(
+            default_config.terminal_agent.mode,
+            crate::terminal::agent_link::TerminalAgentMode::Conversational
+        );
+
+        let config = toml::from_str::<Config>(
+            "[terminal_agent]\nagent = \"github-copilot\"\nmode = \"proactive\"\n",
+        )
+        .unwrap();
+        assert_eq!(config.terminal_agent.agent, "github-copilot");
+        assert_eq!(
+            config.terminal_agent.mode,
+            crate::terminal::agent_link::TerminalAgentMode::Proactive
+        );
     }
 
     #[test]

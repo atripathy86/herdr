@@ -1,8 +1,9 @@
 use super::*;
 
 const TAB_SCROLL_BUTTON_WIDTH: u16 = 3;
+const TAB_BAR_CHROME_WIDTH: u16 = NEW_TAB_WIDTH + NEW_SUPER_TERMINAL_WIDTH;
 const MIN_TAB_STRIP_WIDTH: u16 =
-    MIN_TAB_WIDTH + NEW_TAB_WIDTH + TAB_SCROLL_BUTTON_WIDTH.saturating_mul(2);
+    MIN_TAB_WIDTH + TAB_BAR_CHROME_WIDTH + TAB_SCROLL_BUTTON_WIDTH.saturating_mul(2);
 
 pub(crate) fn render_tab_bar(
     buffer: &mut Buffer,
@@ -30,22 +31,26 @@ pub(crate) fn render_tab_bar(
         .collect::<Vec<_>>();
     let content = tab_bar_content_area(snapshot, area);
     let mouse_chrome = config.mouse_capture;
-    let new_tab_width = if mouse_chrome { NEW_TAB_WIDTH } else { 0 };
+    let chrome_width = if mouse_chrome {
+        TAB_BAR_CHROME_WIDTH
+    } else {
+        0
+    };
     let desired_total = desired_widths
         .iter()
         .copied()
         .fold(0_u16, u16::saturating_add)
         .saturating_add(tabs.len().saturating_sub(1).min(u16::MAX as usize) as u16)
-        .saturating_add(new_tab_width);
+        .saturating_add(chrome_width);
     let overflow =
         desired_total > content.width && (!mouse_chrome || content.width >= MIN_TAB_STRIP_WIDTH);
     let available = if overflow && mouse_chrome {
         content
             .width
-            .saturating_sub(NEW_TAB_WIDTH)
+            .saturating_sub(TAB_BAR_CHROME_WIDTH)
             .saturating_sub(TAB_SCROLL_BUTTON_WIDTH.saturating_mul(2))
     } else {
-        content.width.saturating_sub(new_tab_width)
+        content.width.saturating_sub(chrome_width)
     };
     let max_scroll = max_tab_scroll(&desired_widths, available);
     if !overflow {
@@ -84,9 +89,9 @@ pub(crate) fn render_tab_bar(
         x = hits.tab_scroll_left.right();
         content
             .right()
-            .saturating_sub(NEW_TAB_WIDTH + TAB_SCROLL_BUTTON_WIDTH)
+            .saturating_sub(TAB_BAR_CHROME_WIDTH + TAB_SCROLL_BUTTON_WIDTH)
     } else {
-        content.right().saturating_sub(new_tab_width)
+        content.right().saturating_sub(chrome_width)
     };
 
     let mut first_visible = None;
@@ -149,24 +154,50 @@ pub(crate) fn render_tab_bar(
                 })
                 .bg(palette.surface0),
         );
-        hits.new_tab = Rect::new(
-            hits.tab_scroll_right.right(),
+        let super_x = hits.tab_scroll_right.right();
+        hits.new_super_terminal = Rect::new(
+            super_x,
             area.y,
             content
                 .right()
-                .saturating_sub(hits.tab_scroll_right.right())
-                .min(NEW_TAB_WIDTH),
+                .saturating_sub(super_x)
+                .min(NEW_SUPER_TERMINAL_WIDTH),
+            1,
+        );
+        let plus_x = hits.new_super_terminal.right();
+        hits.new_tab = Rect::new(
+            plus_x,
+            area.y,
+            content.right().saturating_sub(plus_x).min(NEW_TAB_WIDTH),
             1,
         );
     } else if mouse_chrome {
-        hits.new_tab = Rect::new(
+        hits.new_super_terminal = Rect::new(
             x.min(content.right()),
             area.y,
-            content.right().saturating_sub(x).min(NEW_TAB_WIDTH),
+            content
+                .right()
+                .saturating_sub(x)
+                .min(NEW_SUPER_TERMINAL_WIDTH),
+            1,
+        );
+        let plus_x = hits.new_super_terminal.right();
+        hits.new_tab = Rect::new(
+            plus_x.min(content.right()),
+            area.y,
+            content.right().saturating_sub(plus_x).min(NEW_TAB_WIDTH),
             1,
         );
     }
     if mouse_chrome {
+        put_text(
+            buffer,
+            hits.new_super_terminal.x,
+            area.y,
+            hits.new_super_terminal.width,
+            " \u{2726} ",
+            Style::default().fg(palette.overlay1).bg(palette.panel_bg),
+        );
         put_text(
             buffer,
             hits.new_tab.x,

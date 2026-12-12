@@ -247,6 +247,7 @@ mod tests {
             panes: Vec::new(),
             agents: Vec::new(),
             commands: Vec::new(),
+            terminal_agent_proposal: None,
         }
     }
 
