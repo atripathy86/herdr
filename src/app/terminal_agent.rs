@@ -443,9 +443,9 @@ impl App {
         if agent_terminal.state == crate::detect::AgentState::Blocked {
             return;
         }
-        let agent_ready = agent_terminal.effective_known_agent().is_some()
-            || agent_terminal.detected_agent.is_some()
-            || agent_terminal.managed_agent_interactive_ready();
+        let agent_ready = agent_terminal.managed_agent_interactive_ready()
+            || (agent_terminal.effective_known_agent().is_some()
+                && agent_terminal.state == crate::detect::AgentState::Idle);
         if !setup_sent {
             if !agent_ready {
                 return;
