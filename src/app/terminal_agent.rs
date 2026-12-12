@@ -95,6 +95,14 @@ impl App {
             Ok(split) => split.1,
             Err((code, message)) => return encode_error(id, &code, message),
         };
+        if !self.wait_for_pane_shell(ws_idx, agent_pane) {
+            self.discard_terminal_agent_panes(ws_idx, tab_idx, terminal_pane, agent_pane);
+            return encode_error(
+                id,
+                "terminal_agent_pane_busy",
+                "the agent pane shell did not become ready",
+            );
+        }
         let agent_pane_id = self.public_pane_id(ws_idx, agent_pane).unwrap_or_default();
         let name = self.next_terminal_agent_name();
         let started = self.start_agent(crate::api::schema::AgentStartParams {
@@ -107,7 +115,7 @@ impl App {
         let (agent, _argv) = match started {
             Ok(started) => started,
             Err(err) => {
-                self.stop_terminal_agent_link(&terminal_id);
+                self.discard_terminal_agent_panes(ws_idx, tab_idx, terminal_pane, agent_pane);
                 return encode_error_body(id, self.terminal_agent_start_error_body(err));
             }
         };
@@ -205,6 +213,43 @@ impl App {
                 message: format!("terminal agent name {name} is already used"),
             },
         }
+    }
+
+    fn wait_for_pane_shell(&self, ws_idx: usize, pane_id: PaneId) -> bool {
+        for _ in 0..24 {
+            if let Some(runtime) = self.lookup_runtime_sender(ws_idx, pane_id) {
+                if let Some(pid) = runtime.child_pid() {
+                    if crate::platform::available_pane_shell(pid).is_some() {
+                        return true;
+                    }
+                }
+            }
+            std::thread::sleep(Duration::from_millis(25));
+        }
+        false
+    }
+
+    fn discard_terminal_agent_panes(
+        &mut self,
+        ws_idx: usize,
+        tab_idx: usize,
+        terminal_pane: PaneId,
+        agent_pane: PaneId,
+    ) {
+        let terminal_ids: Vec<TerminalId> = [terminal_pane, agent_pane]
+            .iter()
+            .filter_map(|pane_id| self.state.terminal_id_for_pane(ws_idx, *pane_id))
+            .collect();
+        if let Some(ws) = self.state.workspaces.get_mut(ws_idx) {
+            ws.close_pane(agent_pane);
+            ws.close_pane(terminal_pane);
+        }
+        self.state
+            .remove_plugin_pane_records(vec![terminal_pane, agent_pane]);
+        self.state.remove_unattached_terminal_ids(terminal_ids);
+        self.shutdown_detached_terminal_runtimes();
+        self.emit_layout_updated_event(ws_idx, tab_idx);
+        self.schedule_session_save();
     }
 
     fn next_terminal_agent_name(&mut self) -> String {
