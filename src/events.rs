@@ -202,6 +202,8 @@ pub enum AppEvent {
         input_text: String,
         output_text: String,
     },
+    /// A terminal-agent link's agent pane emitted text that may contain run proposals.
+    TerminalAgentProposalsReady { pane_id: PaneId },
     /// Background validation of a saved membership after session restore.
     RestoredWorktreeSpaceChecked {
         workspace_id: String,

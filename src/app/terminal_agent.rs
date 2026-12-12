@@ -33,6 +33,7 @@ pub(crate) struct TerminalAgentLinkState {
     pub(crate) pending_delivery: VecDeque<String>,
     pub(crate) delivered_proposal_memo: Vec<String>,
     pub(crate) capture: Arc<TerminalAgentCapture>,
+    pub(crate) agent_capture: Arc<TerminalAgentCapture>,
 }
 
 /// A fenced `run` proposal from an agent awaiting user approval.
@@ -120,6 +121,8 @@ impl App {
         };
 
         let capture = Arc::new(TerminalAgentCapture::new());
+        let agent_capture = Arc::new(TerminalAgentCapture::new());
+        agent_capture.clear_setup_pending();
         self.state.terminal_agent_links.insert(
             terminal_id.clone(),
             TerminalAgentLinkState {
@@ -129,12 +132,25 @@ impl App {
                 pending_delivery: VecDeque::new(),
                 delivered_proposal_memo: Vec::new(),
                 capture: capture.clone(),
+                agent_capture: agent_capture.clone(),
             },
         );
         if let Some(runtime) = self.terminal_runtimes.get(&terminal_id) {
             runtime.attach_terminal_agent_capture(capture.clone());
         }
-        self.spawn_terminal_agent_flusher(terminal_id.clone(), terminal_pane, capture);
+        if let Some((agent_ws_idx, agent_pane_id)) =
+            self.find_pane_by_terminal_id(&agent_terminal_id)
+        {
+            if let Some(runtime) = self.lookup_runtime_sender(agent_ws_idx, agent_pane_id) {
+                runtime.attach_terminal_agent_capture(agent_capture.clone());
+            }
+        }
+        self.spawn_terminal_agent_flusher(
+            terminal_id.clone(),
+            terminal_pane,
+            capture,
+            agent_capture,
+        );
 
         let terminal = self.pane_info(ws_idx, terminal_pane);
         let _ = tab_idx;
@@ -343,6 +359,7 @@ impl App {
         terminal_id: TerminalId,
         pane_id: PaneId,
         capture: Arc<TerminalAgentCapture>,
+        agent_capture: Arc<TerminalAgentCapture>,
     ) {
         let Ok(handle) = tokio::runtime::Handle::try_current() else {
             tracing::warn!(
@@ -359,7 +376,10 @@ impl App {
                     break;
                 }
                 let setup_pending = capture.setup_pending();
-                if !capture.has_pending_activity() && !setup_pending {
+                if !capture.has_pending_activity()
+                    && !agent_capture.has_pending_activity()
+                    && !setup_pending
+                {
                     continue;
                 }
                 if setup_pending {
@@ -387,6 +407,16 @@ impl App {
                 {
                     break;
                 }
+                let (_, agent_output) = agent_capture.drain();
+                let agent_text = crate::terminal::agent_link::decode_terminal_output(&agent_output);
+                if (agent_text.contains("HERDR-RUN:") || agent_text.contains("```run"))
+                    && events
+                        .send(AppEvent::TerminalAgentProposalsReady { pane_id })
+                        .await
+                        .is_err()
+                {
+                    break;
+                }
             }
         });
         if let Some(previous) = self
@@ -395,6 +425,29 @@ impl App {
         {
             previous.abort();
         }
+    }
+
+    pub(crate) fn handle_terminal_agent_proposals_ready(&mut self, pane_id: PaneId) {
+        let Some((ws_idx, _)) = self.find_pane(pane_id) else {
+            return;
+        };
+        let Some(terminal_id) = self.state.terminal_id_for_pane(ws_idx, pane_id) else {
+            return;
+        };
+        if !self.state.terminal_agent_links.contains_key(&terminal_id) {
+            return;
+        }
+        let Some(link) = self.state.terminal_agent_links.get(&terminal_id) else {
+            return;
+        };
+        let Some(agent_terminal_id) = Some(link.agent_terminal_id.clone()) else {
+            return;
+        };
+        let Some((agent_ws_idx, agent_pane_id)) = self.find_pane_by_terminal_id(&agent_terminal_id)
+        else {
+            return;
+        };
+        self.detect_terminal_agent_proposals(&terminal_id, agent_ws_idx, agent_pane_id);
     }
 
     pub(crate) fn handle_terminal_agent_activity(
@@ -652,8 +705,16 @@ impl App {
             return;
         };
         link.capture.request_shutdown();
+        link.agent_capture.request_shutdown();
         if let Some(runtime) = self.terminal_runtimes.get(terminal_id) {
             runtime.detach_terminal_agent_capture();
+        }
+        if let Some((agent_ws_idx, agent_pane_id)) =
+            self.find_pane_by_terminal_id(&link.agent_terminal_id)
+        {
+            if let Some(runtime) = self.lookup_runtime_sender(agent_ws_idx, agent_pane_id) {
+                runtime.detach_terminal_agent_capture();
+            }
         }
         if let Some(handle) = self.terminal_agent_flushers.remove(terminal_id) {
             handle.abort();
@@ -759,6 +820,7 @@ mod tests {
                 pending_delivery: VecDeque::new(),
                 delivered_proposal_memo: Vec::new(),
                 capture: capture.clone(),
+                agent_capture: Arc::new(TerminalAgentCapture::new()),
             },
         );
         (app, terminal_pane, agent_pane, terminal_id)

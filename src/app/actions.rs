@@ -1691,6 +1691,7 @@ impl AppState {
             AppEvent::TabBarCommandFinished { .. } => Vec::new(),
             AppEvent::PluginCommandFinished { .. } => Vec::new(),
             AppEvent::TerminalAgentActivity { .. } => Vec::new(),
+            AppEvent::TerminalAgentProposalsReady { .. } => Vec::new(),
         }
     }
 

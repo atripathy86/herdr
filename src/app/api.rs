@@ -207,6 +207,11 @@ impl App {
             return Vec::new();
         }
 
+        if let AppEvent::TerminalAgentProposalsReady { pane_id } = ev {
+            self.handle_terminal_agent_proposals_ready(pane_id);
+            return Vec::new();
+        }
+
         if let AppEvent::WorktreeAddFinished(result) = ev {
             self.handle_api_worktree_add_finished(*result);
             return Vec::new();
