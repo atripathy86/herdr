@@ -438,7 +438,15 @@ impl App {
                 let (input, output) = capture.drain();
                 let input_text = crate::terminal::agent_link::decode_terminal_input(&input);
                 let output_text = crate::terminal::agent_link::decode_terminal_output(&output);
-                if input_text.is_empty() && output_text.is_empty() && !setup_pending {
+                let (_, agent_output) = agent_capture.drain();
+                let agent_text = crate::terminal::agent_link::decode_terminal_output(&agent_output);
+                let agent_has_marker =
+                    agent_text.contains("HERDR-RUN:") || agent_text.contains("```run");
+                if input_text.is_empty()
+                    && output_text.is_empty()
+                    && !agent_has_marker
+                    && !setup_pending
+                {
                     continue;
                 }
                 if events
@@ -452,9 +460,7 @@ impl App {
                 {
                     break;
                 }
-                let (_, agent_output) = agent_capture.drain();
-                let agent_text = crate::terminal::agent_link::decode_terminal_output(&agent_output);
-                if (agent_text.contains("HERDR-RUN:") || agent_text.contains("```run"))
+                if agent_has_marker
                     && events
                         .send(AppEvent::TerminalAgentProposalsReady { pane_id })
                         .await
